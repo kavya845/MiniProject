@@ -1,0 +1,55 @@
+using Microsoft.EntityFrameworkCore;
+using HCAMiniProject.Data;
+using HCAMiniProject.Models;
+
+namespace HCAMiniProject.Services
+{
+    public class LabOrderService
+    {
+        private readonly HCAMiniEHRContext _context;
+
+        public LabOrderService(HCAMiniEHRContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<List<LabOrder>> GetLabOrdersAsync()
+        {
+            return await _context.LabOrders
+                .Include(l => l.Appointment)
+                .ThenInclude(a => a.Patient)
+                .ToListAsync();
+        }
+
+        public async Task<List<LabOrder>> GetPendingLabOrdersAsync()
+        {
+            return await _context.LabOrders
+                .Include(l => l.Appointment)
+                .ThenInclude(a => a.Patient)
+                .Where(l => l.Status == "Pending")
+                .ToListAsync();
+        }
+
+        public async Task CreateLabOrderAsync(LabOrder order)
+        {
+            _context.LabOrders.Add(order);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateLabOrderAsync(LabOrder order)
+        {
+            _context.Entry(order).State = EntityState.Modified;
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteLabOrderAsync(int id)
+        {
+            var order = await _context.LabOrders.FindAsync(id);
+            if (order != null)
+            {
+                _context.LabOrders.Remove(order);
+                await _context.SaveChangesAsync();
+            }
+        }
+    }
+}
